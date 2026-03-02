@@ -27,18 +27,19 @@ const mockProduct = {
 };
 
 const mockProductModel = {
-  find: jest.fn().mockReturnValue({
-    select: jest.fn().mockReturnValue({
-      lean: jest.fn().mockResolvedValue([mockProduct]),
-    }),
-  }),
+  aggregate: jest.fn().mockResolvedValue([
+    {
+      products: [mockProduct],
+      total: 1,
+      allCategories: ['office'],
+      allCompanies: ['testco'],
+    },
+  ]),
   findOne: jest.fn().mockReturnValue({
     select: jest.fn().mockReturnValue({
       lean: jest.fn().mockResolvedValue(mockProduct),
     }),
   }),
-  distinct: jest.fn().mockResolvedValue(['office']),
-  countDocuments: jest.fn().mockResolvedValue(1),
 };
 
 describe('ProductsService', () => {
@@ -68,20 +69,36 @@ describe('ProductsService', () => {
       expect(result.data[0].attributes.title).toBe('test chair');
       expect(result.data[0].attributes.price).toBe('25999');
       expect(result.meta.pagination.total).toBe(1);
-      expect(result.meta.categories[0]).toBe('all');
-      expect(result.meta.companies[0]).toBe('all');
+      expect(result.meta.categories).toEqual(['all', 'office']);
+      expect(result.meta.companies).toEqual(['all', 'testco']);
     });
 
     it('should filter by featured when provided', async () => {
       await service.findAll(true);
 
-      expect(mockProductModel.find).toHaveBeenCalledWith({ featured: true });
+      const pipeline = mockProductModel.aggregate.mock.calls[0] as unknown[][];
+      const facetStage = pipeline[0].find(
+        (s): s is { $facet: Record<string, unknown[]> } =>
+          typeof s === 'object' && s !== null && '$facet' in s,
+      );
+      expect(facetStage).toBeDefined();
+      expect(facetStage!.$facet.products).toEqual(
+        expect.arrayContaining([{ $match: { featured: true } }]),
+      );
     });
 
     it('should not filter when featured is undefined', async () => {
       await service.findAll();
 
-      expect(mockProductModel.find).toHaveBeenCalledWith({});
+      const pipeline = mockProductModel.aggregate.mock.calls[0] as unknown[][];
+      const facetStage = pipeline[0].find(
+        (s): s is { $facet: Record<string, unknown[]> } =>
+          typeof s === 'object' && s !== null && '$facet' in s,
+      );
+      expect(facetStage).toBeDefined();
+      expect(facetStage!.$facet.products).toEqual(
+        expect.arrayContaining([{ $match: {} }]),
+      );
     });
   });
 

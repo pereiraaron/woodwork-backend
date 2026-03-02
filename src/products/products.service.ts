@@ -56,17 +56,42 @@ export class ProductsService {
   ) {}
 
   async findAll(featured?: boolean): Promise<ProductsResponse> {
-    const filter: Record<string, boolean> = {};
+    const match: Record<string, boolean> = {};
     if (featured !== undefined) {
-      filter.featured = featured;
+      match.featured = featured;
     }
 
-    const [products, allCategories, allCompanies, total] = await Promise.all([
-      this.productModel.find(filter).select('-_id -__v').lean<ProductLean[]>(),
-      this.productModel.distinct('category'),
-      this.productModel.distinct('company'),
-      this.productModel.countDocuments(filter),
+    const [result] = await this.productModel.aggregate<{
+      products: ProductLean[];
+      total: number;
+      allCategories: string[];
+      allCompanies: string[];
+    }>([
+      {
+        $facet: {
+          products: [{ $match: match }, { $project: { _id: 0, __v: 0 } }],
+          total: [{ $match: match }, { $count: 'count' }],
+          allCategories: [
+            { $group: { _id: '$category' } },
+            { $sort: { _id: 1 } },
+          ],
+          allCompanies: [
+            { $group: { _id: '$company' } },
+            { $sort: { _id: 1 } },
+          ],
+        },
+      },
+      {
+        $project: {
+          products: 1,
+          total: { $ifNull: [{ $arrayElemAt: ['$total.count', 0] }, 0] },
+          allCategories: '$allCategories._id',
+          allCompanies: '$allCompanies._id',
+        },
+      },
     ]);
+
+    const { products, total, allCategories, allCompanies } = result;
 
     const data = products.map((p) => ({
       id: p.id,
@@ -95,8 +120,8 @@ export class ProductsService {
           pageCount: 1,
           total,
         },
-        categories: ['all', ...allCategories.sort()],
-        companies: ['all', ...allCompanies.sort()],
+        categories: ['all', ...allCategories],
+        companies: ['all', ...allCompanies],
       },
     };
   }

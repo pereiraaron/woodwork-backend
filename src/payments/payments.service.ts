@@ -111,10 +111,17 @@ export class PaymentsService {
         return;
       }
 
-      await this.orderModel.findByIdAndUpdate(orderId, {
-        status: OrderStatus.Confirmed,
-        stripeSessionId: session.id,
-      });
+      // Atomic update: only confirm if still pending (prevents double-processing)
+      const confirmed = await this.orderModel.findOneAndUpdate(
+        { _id: orderId, status: OrderStatus.Pending },
+        { status: OrderStatus.Confirmed, stripeSessionId: session.id },
+        { new: true },
+      );
+
+      if (!confirmed) {
+        this.logger.warn(`Order ${orderId} no longer pending, skipping`);
+        return;
+      }
 
       await this.cartModel.findOneAndUpdate(
         { userId },

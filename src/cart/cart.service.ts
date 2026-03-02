@@ -7,15 +7,10 @@ import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Product, ProductDocument } from '../products/product.schema';
 import { Cart, CartDocument } from './cart.schema';
+import { AddToCartDto } from './dto/add-to-cart.dto';
 
 const MAX_CART_ITEMS = 5;
 const MAX_ITEM_QUANTITY = 10;
-
-interface AddToCartDto {
-  productId: string;
-  quantity?: number;
-  color?: string;
-}
 
 @Injectable()
 export class CartService {

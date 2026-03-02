@@ -40,7 +40,7 @@ describe('PaymentsService', () => {
 
   const mockOrderModel = {
     findById: jest.fn(),
-    findByIdAndUpdate: jest.fn(),
+    findOneAndUpdate: jest.fn(),
   };
 
   const mockCartModel = {
@@ -113,15 +113,16 @@ describe('PaymentsService', () => {
           .fn()
           .mockResolvedValue({ userId: 'user1', stripeSessionId: null }),
       });
-      mockOrderModel.findByIdAndUpdate.mockResolvedValue(undefined);
+      mockOrderModel.findOneAndUpdate.mockResolvedValue({ _id: 'order1' });
       mockCartModel.findOneAndUpdate.mockResolvedValue(undefined);
 
       await service.handleWebhook(payload, signature);
 
-      expect(mockOrderModel.findByIdAndUpdate).toHaveBeenCalledWith('order1', {
-        status: OrderStatus.Confirmed,
-        stripeSessionId: 'cs_test_123',
-      });
+      expect(mockOrderModel.findOneAndUpdate).toHaveBeenCalledWith(
+        { _id: 'order1', status: OrderStatus.Pending },
+        { status: OrderStatus.Confirmed, stripeSessionId: 'cs_test_123' },
+        { new: true },
+      );
       expect(mockCartModel.findOneAndUpdate).toHaveBeenCalledWith(
         { userId: 'user1' },
         { $set: { items: [] } },
@@ -157,7 +158,7 @@ describe('PaymentsService', () => {
 
       await service.handleWebhook(payload, signature);
 
-      expect(mockOrderModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(mockOrderModel.findOneAndUpdate).not.toHaveBeenCalled();
       expect(mockCartModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
@@ -172,7 +173,7 @@ describe('PaymentsService', () => {
 
       await service.handleWebhook(payload, signature);
 
-      expect(mockOrderModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(mockOrderModel.findOneAndUpdate).not.toHaveBeenCalled();
       expect(mockCartModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
@@ -187,7 +188,7 @@ describe('PaymentsService', () => {
 
       await service.handleWebhook(payload, signature);
 
-      expect(mockOrderModel.findByIdAndUpdate).not.toHaveBeenCalled();
+      expect(mockOrderModel.findOneAndUpdate).not.toHaveBeenCalled();
       expect(mockCartModel.findOneAndUpdate).not.toHaveBeenCalled();
     });
 
