@@ -14,7 +14,7 @@ describe('CartService', () => {
   };
 
   const mockProductModel = {
-    findOne: jest.fn(),
+    findOne: jest.fn().mockReturnValue({ lean: jest.fn() }),
   };
 
   beforeEach(async () => {
@@ -69,7 +69,9 @@ describe('CartService', () => {
     };
 
     it('should throw if product not found', async () => {
-      mockProductModel.findOne.mockResolvedValue(null);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      });
 
       await expect(
         service.addItem('user1', { productId: 'bad-id' }),
@@ -77,7 +79,9 @@ describe('CartService', () => {
     });
 
     it('should throw if color is invalid for the product', async () => {
-      mockProductModel.findOne.mockResolvedValue(mockProduct);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(mockProduct),
+      });
 
       await expect(
         service.addItem('user1', { productId: 'prod1', color: '#invalid' }),
@@ -85,7 +89,9 @@ describe('CartService', () => {
     });
 
     it('should increment quantity if item already exists', async () => {
-      mockProductModel.findOne.mockResolvedValue(mockProduct);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(mockProduct),
+      });
       mockCartModel.findOneAndUpdate.mockResolvedValue({
         toObject: () => ({
           userId: 'user1',
@@ -109,7 +115,9 @@ describe('CartService', () => {
     });
 
     it('should throw when quantity would exceed max', async () => {
-      mockProductModel.findOne.mockResolvedValue(mockProduct);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(mockProduct),
+      });
       // Increment fails (quantity cap filter doesn't match)
       mockCartModel.findOneAndUpdate.mockResolvedValueOnce(null);
       // Existence check finds the item (it exists, just at max qty)
@@ -123,7 +131,9 @@ describe('CartService', () => {
     });
 
     it('should push new item when not in cart', async () => {
-      mockProductModel.findOne.mockResolvedValue(mockProduct);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(mockProduct),
+      });
       // Increment returns null (item not in cart)
       mockCartModel.findOneAndUpdate.mockResolvedValueOnce(null);
       // Existence check returns null (item truly not in cart)
@@ -153,7 +163,9 @@ describe('CartService', () => {
     });
 
     it('should throw when cart is full (duplicate key on upsert)', async () => {
-      mockProductModel.findOne.mockResolvedValue(mockProduct);
+      mockProductModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(mockProduct),
+      });
       // Increment returns null
       mockCartModel.findOneAndUpdate.mockResolvedValueOnce(null);
       // Existence check returns null (item not in cart)

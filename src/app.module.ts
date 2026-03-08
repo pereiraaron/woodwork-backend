@@ -32,6 +32,8 @@ import { ProductsModule } from './products/products.module';
         uri: config.get<string>('CONNECTION_STRING'),
         bufferCommands: false,
         serverSelectionTimeoutMS: 5000,
+        autoIndex: process.env.NODE_ENV !== 'production',
+        maxPoolSize: process.env.VERCEL ? 3 : 10,
       }),
     }),
     AuthModule,

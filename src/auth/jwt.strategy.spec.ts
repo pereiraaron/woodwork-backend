@@ -1,3 +1,4 @@
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import { JwtStrategy, JwtPayload } from './jwt.strategy';
@@ -39,5 +40,16 @@ describe('JwtStrategy', () => {
     expect(result.email).toBe('test@example.com');
     expect(result.role).toBe('member');
     expect(result.projectId).toBe('proj123');
+  });
+
+  it('should throw if payload is missing id', () => {
+    const payload = {
+      email: 'test@example.com',
+      role: 'member',
+      projectId: 'proj123',
+      membershipId: 'mem123',
+    } as unknown as JwtPayload;
+
+    expect(() => strategy.validate(payload)).toThrow(UnauthorizedException);
   });
 });

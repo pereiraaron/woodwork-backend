@@ -49,11 +49,41 @@ interface ProductLean {
   publishedAt?: Date;
 }
 
+const FILTER_CACHE_TTL = 5 * 60 * 1000; // 5 minutes
+
 @Injectable()
 export class ProductsService {
+  private filterCache: {
+    categories: string[];
+    companies: string[];
+    expiresAt: number;
+  } | null = null;
+
   constructor(
     @InjectModel(Product.name) private productModel: Model<ProductDocument>,
   ) {}
+
+  private async getFilters(): Promise<{
+    categories: string[];
+    companies: string[];
+  }> {
+    if (this.filterCache && Date.now() < this.filterCache.expiresAt) {
+      return this.filterCache;
+    }
+
+    const [categories, companies] = await Promise.all([
+      this.productModel.distinct('category'),
+      this.productModel.distinct('company'),
+    ]);
+
+    this.filterCache = {
+      categories: categories.sort(),
+      companies: companies.sort(),
+      expiresAt: Date.now() + FILTER_CACHE_TTL,
+    };
+
+    return this.filterCache;
+  }
 
   async findAll(featured?: boolean): Promise<ProductsResponse> {
     const filter: Record<string, boolean> = {};
@@ -61,11 +91,10 @@ export class ProductsService {
       filter.featured = featured;
     }
 
-    const [products, allCategories, allCompanies, total] = await Promise.all([
+    const [products, total, filters] = await Promise.all([
       this.productModel.find(filter).select('-_id -__v').lean<ProductLean[]>(),
-      this.productModel.distinct('category'),
-      this.productModel.distinct('company'),
       this.productModel.countDocuments(filter),
+      this.getFilters(),
     ]);
 
     const data = products.map((p) => ({
@@ -95,8 +124,8 @@ export class ProductsService {
           pageCount: 1,
           total,
         },
-        categories: ['all', ...allCategories.sort()],
-        companies: ['all', ...allCompanies.sort()],
+        categories: ['all', ...filters.categories],
+        companies: ['all', ...filters.companies],
       },
     };
   }
