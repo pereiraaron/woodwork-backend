@@ -12,7 +12,7 @@ export class ProductsController {
   @ApiQuery({ name: 'featured', required: false, type: Boolean })
   findAll(@Query('featured') featured?: string) {
     const featuredFilter =
-      featured !== undefined ? featured === 'true' : undefined;
+      featured !== undefined ? featured.toLowerCase() === 'true' : undefined;
     return this.productsService.findAll(featuredFilter);
   }
 

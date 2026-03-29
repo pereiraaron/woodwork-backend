@@ -26,7 +26,7 @@ export class OrdersService {
     userId: string,
     lineItems?: LineItem[],
   ): Promise<{ order: Order; checkoutUrl: string }> {
-    const cart = await this.cartModel.findOne({ userId });
+    const cart = await this.cartModel.findOne({ userId }).lean();
 
     if (!cart || cart.items.length === 0) {
       throw new BadRequestException('Cart is empty');
@@ -39,7 +39,9 @@ export class OrdersService {
     );
 
     const productIds = cart.items.map((item) => item.productId);
-    const products = await this.productModel.find({ id: { $in: productIds } });
+    const products = await this.productModel
+      .find({ id: { $in: productIds } })
+      .lean();
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     for (const item of cart.items) {

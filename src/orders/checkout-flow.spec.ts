@@ -106,8 +106,12 @@ describe('Checkout → Webhook flow', () => {
 
   it('should create order at checkout, then confirm and clear cart on webhook', async () => {
     // --- Setup: cart has items, product exists with current price ---
-    mockCartModel.findOne.mockResolvedValue({ items: mockCartItems });
-    mockProductModel.find.mockResolvedValue(mockProducts);
+    mockCartModel.findOne.mockReturnValue({
+      lean: jest.fn().mockResolvedValue({ items: mockCartItems }),
+    });
+    mockProductModel.find.mockReturnValue({
+      lean: jest.fn().mockResolvedValue(mockProducts),
+    });
 
     mockOrderModel.create.mockImplementation(
       (

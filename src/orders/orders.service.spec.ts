@@ -40,12 +40,12 @@ describe('OrdersService', () => {
   };
 
   const mockCartModel = {
-    findOne: jest.fn(),
+    findOne: jest.fn().mockReturnValue({ lean: jest.fn() }),
     findOneAndUpdate: jest.fn(),
   };
 
   const mockProductModel = {
-    find: jest.fn(),
+    find: jest.fn().mockReturnValue({ lean: jest.fn() }),
     findOne: jest.fn(),
     updateOne: jest.fn(),
   };
@@ -77,23 +77,27 @@ describe('OrdersService', () => {
 
   describe('checkout', () => {
     it('should create an order using current product prices', async () => {
-      mockCartModel.findOne.mockResolvedValue({ items: mockCartItems });
-      mockProductModel.find.mockResolvedValue([
-        {
-          id: 'prod1',
-          name: 'Chair',
-          price: 120,
-          image: 'chair.jpg',
-          stock: 10,
-        },
-        {
-          id: 'prod2',
-          name: 'Table',
-          price: 250,
-          image: 'table.jpg',
-          stock: 5,
-        },
-      ]);
+      mockCartModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ items: mockCartItems }),
+      });
+      mockProductModel.find.mockReturnValue({
+        lean: jest.fn().mockResolvedValue([
+          {
+            id: 'prod1',
+            name: 'Chair',
+            price: 120,
+            image: 'chair.jpg',
+            stock: 10,
+          },
+          {
+            id: 'prod2',
+            name: 'Table',
+            price: 250,
+            image: 'table.jpg',
+            stock: 5,
+          },
+        ]),
+      });
       mockOrderModel.create.mockResolvedValue({
         _id: 'order123',
         toObject: () => ({
@@ -119,7 +123,9 @@ describe('OrdersService', () => {
     });
 
     it('should throw if cart is empty', async () => {
-      mockCartModel.findOne.mockResolvedValue(null);
+      mockCartModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue(null),
+      });
 
       await expect(service.checkout('user1')).rejects.toThrow(
         BadRequestException,
@@ -127,23 +133,27 @@ describe('OrdersService', () => {
     });
 
     it('should throw if stock is insufficient', async () => {
-      mockCartModel.findOne.mockResolvedValue({ items: mockCartItems });
-      mockProductModel.find.mockResolvedValue([
-        {
-          id: 'prod1',
-          name: 'Chair',
-          price: 100,
-          image: 'chair.jpg',
-          stock: 1,
-        },
-        {
-          id: 'prod2',
-          name: 'Table',
-          price: 250,
-          image: 'table.jpg',
-          stock: 5,
-        },
-      ]);
+      mockCartModel.findOne.mockReturnValue({
+        lean: jest.fn().mockResolvedValue({ items: mockCartItems }),
+      });
+      mockProductModel.find.mockReturnValue({
+        lean: jest.fn().mockResolvedValue([
+          {
+            id: 'prod1',
+            name: 'Chair',
+            price: 100,
+            image: 'chair.jpg',
+            stock: 1,
+          },
+          {
+            id: 'prod2',
+            name: 'Table',
+            price: 250,
+            image: 'table.jpg',
+            stock: 5,
+          },
+        ]),
+      });
 
       await expect(service.checkout('user1')).rejects.toThrow(
         BadRequestException,

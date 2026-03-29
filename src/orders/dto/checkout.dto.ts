@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Max,
   Min,
   ValidateNested,
 } from 'class-validator';
@@ -15,6 +16,7 @@ export class LineItemDto {
 
   @IsNumber()
   @Min(1)
+  @Max(100000) // $1000.00 max per line item
   amount: number;
 }
 
